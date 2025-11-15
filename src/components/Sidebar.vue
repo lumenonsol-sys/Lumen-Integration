@@ -77,7 +77,8 @@ import {
   HelpCircle,
   X,
   Plug,
-  Code
+  Code,
+  Sparkles
 } from 'lucide-vue-next'
 
 defineProps({
@@ -97,6 +98,7 @@ const isActive = (path) => {
 
 const menuItems = [
   { icon: LayoutDashboard, label: 'Dashboard', path: '/' },
+  { icon: Sparkles, label: 'AI Assistant', path: '/ai-assistant' },
   { icon: CreditCard, label: 'Payments', path: '/payments' },
   { icon: ArrowLeftRight, label: 'Transactions', path: '/transactions' },
   { icon: Plug, label: 'Integrations', path: '/integrations' },

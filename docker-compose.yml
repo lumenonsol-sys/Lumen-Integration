@@ -1,0 +1,109 @@
+version: '3.8'
+
+services:
+  # Backend Service
+  backend:
+    build:
+      context: ./server
+      dockerfile: Dockerfile
+    container_name: lumen-backend
+    ports:
+      - "3000:3000"
+    environment:
+      - NODE_ENV=production
+      - PORT=3000
+    volumes:
+      - ./server:/app
+      - /app/node_modules
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "node", "-e", "require('http').get('http://localhost:3000/api/health', (r) => {process.exit(r.statusCode === 200 ? 0 : 1)})"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 40s
+    networks:
+      - lumen-network
+
+  # Frontend Service
+  frontend:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: lumen-frontend
+    ports:
+      - "80:80"
+    depends_on:
+      - backend
+      - python-service
+    restart: unless-stopped
+    networks:
+      - lumen-network
+
+  # Python AI Service
+  python-service:
+    build:
+      context: ./python-service
+      dockerfile: Dockerfile
+    container_name: lumen-python-ai
+    ports:
+      - "8000:8000"
+    environment:
+      - PYTHON_ENV=production
+      - PORT=8000
+      - OPENAI_API_KEY=${OPENAI_API_KEY:-}
+    volumes:
+      - ./python-service:/app
+      - /app/__pycache__
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health')"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 40s
+    networks:
+      - lumen-network
+
+  # Redis (for caching and sessions)
+  redis:
+    image: redis:7-alpine
+    container_name: lumen-redis
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis-data:/data
+    restart: unless-stopped
+    networks:
+      - lumen-network
+    command: redis-server --appendonly yes
+
+  # PostgreSQL Database
+  postgres:
+    image: postgres:16-alpine
+    container_name: lumen-postgres
+    ports:
+      - "5432:5432"
+    environment:
+      - POSTGRES_DB=lumen
+      - POSTGRES_USER=lumen_user
+      - POSTGRES_PASSWORD=lumen_password
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    restart: unless-stopped
+    networks:
+      - lumen-network
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U lumen_user"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+networks:
+  lumen-network:
+    driver: bridge
+
+volumes:
+  postgres-data:
+  redis-data:
+

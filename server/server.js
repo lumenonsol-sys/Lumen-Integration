@@ -339,6 +339,209 @@ app.post('/api/custom-apis/:id/test', async (req, res) => {
   }
 })
 
+// AI Routes
+app.post('/api/ai/chat', async (req, res) => {
+  const { message, history } = req.body
+  
+  // Mock AI response (in production, integrate with OpenAI, Anthropic, etc.)
+  const responses = [
+    "Based on your transaction history, I can see you've been spending more on dining this month. Would you like me to analyze your spending patterns?",
+    "Your spending has increased by 15% compared to last month. The main categories are Food & Dining (35%), Shopping (25%), and Transportation (20%).",
+    "I've detected some unusual transactions. Would you like me to flag them for review?",
+    "Based on your spending patterns, I recommend setting a monthly budget of $2,000 for discretionary expenses.",
+    "Your savings rate is currently 25%. To reach your goal of 30%, consider reducing dining expenses by 10%."
+  ]
+  
+  const randomResponse = responses[Math.floor(Math.random() * responses.length)]
+  
+  // Simulate AI processing delay
+  await new Promise(resolve => setTimeout(resolve, 1000))
+  
+  res.json({
+    message: randomResponse,
+    response: randomResponse,
+    timestamp: new Date().toISOString()
+  })
+})
+
+app.post('/api/ai/analyze-transactions', async (req, res) => {
+  const { transactions } = req.body
+  
+  // Mock AI analysis
+  const analysis = {
+    totalSpent: transactions.reduce((sum, t) => sum + (t.amount || 0), 0),
+    averageTransaction: 0,
+    topCategories: [
+      { name: 'Food & Dining', count: 12, percentage: 35 },
+      { name: 'Shopping', count: 8, percentage: 25 },
+      { name: 'Transportation', count: 6, percentage: 20 }
+    ],
+    insights: [
+      'Your spending on Food & Dining has increased by 20% this month',
+      'You have 3 recurring subscriptions that total $45/month',
+      'Consider consolidating your shopping expenses'
+    ]
+  }
+  
+  analysis.averageTransaction = analysis.totalSpent / (transactions.length || 1)
+  
+  res.json({ analysis })
+})
+
+app.get('/api/ai/insights', async (req, res) => {
+  // Mock AI insights
+  const insights = {
+    spendingPattern: 'Your spending has increased by 15% compared to last month. Most expenses are in Food & Dining, which accounts for 35% of your total spending.',
+    topCategories: [
+      { name: 'Food & Dining', percentage: 35 },
+      { name: 'Shopping', percentage: 25 },
+      { name: 'Transportation', percentage: 20 },
+      { name: 'Bills & Utilities', percentage: 15 },
+      { name: 'Entertainment', percentage: 5 }
+    ],
+    recommendations: [
+      'Consider setting a monthly budget of $800 for Food & Dining',
+      'You could save $200/month by reducing shopping expenses by 15%',
+      'Set up automatic savings to transfer 10% of your income',
+      'Review your subscriptions - you have 3 active subscriptions'
+    ],
+    anomalies: []
+  }
+  
+  res.json({ insights })
+})
+
+app.get('/api/ai/recommendations', async (req, res) => {
+  const { userId } = req.query
+  
+  const recommendations = {
+    recommendations: [
+      'Increase your emergency fund to cover 6 months of expenses',
+      'Consider investing 20% of your income in diversified assets',
+      'Review and optimize your subscription services',
+      'Set up automatic bill payments to avoid late fees'
+    ],
+    priority: 'high',
+    category: 'savings'
+  }
+  
+  res.json(recommendations)
+})
+
+app.post('/api/ai/categorize', async (req, res) => {
+  const { transaction } = req.body
+  
+  // Mock AI categorization
+  const categoryMap = {
+    'starbucks': 'Food & Dining',
+    'uber': 'Transportation',
+    'amazon': 'Shopping',
+    'netflix': 'Entertainment',
+    'electric': 'Bills & Utilities'
+  }
+  
+  const title = transaction.title?.toLowerCase() || ''
+  let category = 'Other'
+  
+  for (const [keyword, cat] of Object.entries(categoryMap)) {
+    if (title.includes(keyword)) {
+      category = cat
+      break
+    }
+  }
+  
+  res.json({ category, confidence: 0.85 })
+})
+
+app.post('/api/ai/detect-anomalies', async (req, res) => {
+  const { transactions } = req.body
+  
+  // Mock anomaly detection
+  const anomalies = []
+  
+  // Check for unusually large transactions
+  const largeTransactions = transactions.filter(t => Math.abs(t.amount) > 1000)
+  if (largeTransactions.length > 0) {
+    anomalies.push(`Detected ${largeTransactions.length} unusually large transaction(s)`)
+  }
+  
+  // Check for rapid transactions
+  if (transactions.length > 20) {
+    anomalies.push('Unusually high transaction frequency detected')
+  }
+  
+  res.json({ anomalies, count: anomalies.length })
+})
+
+app.post('/api/ai/generate-report', async (req, res) => {
+  const { period } = req.body
+  
+  const report = {
+    period,
+    generatedAt: new Date().toISOString(),
+    summary: {
+      totalIncome: 5000,
+      totalExpenses: 3200,
+      savings: 1800,
+      savingsRate: 36
+    },
+    insights: [
+      'Your savings rate is above average',
+      'Food expenses are your largest category',
+      'Consider increasing your investment allocation'
+    ],
+    recommendations: [
+      'Maintain current savings rate',
+      'Diversify your investment portfolio',
+      'Review subscription services'
+    ]
+  }
+  
+  res.json({ report })
+})
+
+app.get('/api/ai/predict-expenses', async (req, res) => {
+  const { days = 30 } = req.query
+  
+  // Mock ML prediction
+  const predictedAmount = 2500 + (Math.random() * 500 - 250)
+  const confidence = 0.82
+  
+  res.json({
+    predictedAmount: Math.round(predictedAmount * 100) / 100,
+    days: parseInt(days),
+    confidence,
+    breakdown: {
+      food: predictedAmount * 0.35,
+      shopping: predictedAmount * 0.25,
+      transportation: predictedAmount * 0.20,
+      bills: predictedAmount * 0.15,
+      other: predictedAmount * 0.05
+    }
+  })
+})
+
+// Proxy to Python AI service
+app.post('/api/ai/agent-chat', async (req, res) => {
+  try {
+    const axios = (await import('axios')).default
+    const response = await axios.post('http://python-service:8000/api/ai/chat', req.body)
+    res.json(response.data)
+  } catch (error) {
+    res.status(500).json({ error: 'Python AI service unavailable' })
+  }
+})
+
+app.get('/api/ai/agents', async (req, res) => {
+  try {
+    const axios = (await import('axios')).default
+    const response = await axios.get('http://python-service:8000/api/ai/agents')
+    res.json(response.data)
+  } catch (error) {
+    res.status(500).json({ error: 'Python AI service unavailable' })
+  }
+})
+
 // Health check
 app.get('/api/health', (req, res) => {
   res.json({ status: 'ok', message: 'Lumen API is running' })
