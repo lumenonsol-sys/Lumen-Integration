@@ -1,6 +1,6 @@
 <div align="center">
 
-![Lumen Logo](logo.png)
+<img src="logo.png" alt="Lumen Logo" width="200">
 
 # 💎 Lumen (LUMEN)
 
